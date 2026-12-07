@@ -3,6 +3,7 @@ import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
   getAuth,
   initializeAuth,
+  connectAuthEmulator,
 } from 'firebase/auth';
 
 // Firebase's React Native runtime exports this function,
@@ -11,7 +12,10 @@ import {
 import { getReactNativePersistence } from 'firebase/auth';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getFirestore } from 'firebase/firestore';
+import {
+  getFirestore,
+  connectFirestoreEmulator,
+} from 'firebase/firestore';
 import { Platform } from 'react-native';
 
 const firebaseConfig = {
@@ -47,4 +51,23 @@ function initializeFirebaseAuth() {
 export const auth = initializeFirebaseAuth();
 export const db = getFirestore(app);
 
+// Connect to local Firebase emulators only when explicitly enabled.
+const useFirebaseEmulators =
+  process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS === 'true';
+
+if (__DEV__ && useFirebaseEmulators) {
+  const emulatorHost = Platform.OS === 'web'
+    ? '127.0.0.1'
+    : '10.0.2.2';
+
+  connectAuthEmulator(
+    auth,
+    `http://${emulatorHost}:9099`,
+    { disableWarnings: true }
+  );
+
+  connectFirestoreEmulator(db, emulatorHost, 8080);
+}
+
 export default app;
+

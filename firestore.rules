@@ -1,0 +1,81 @@
+rules_version = '2';
+
+// Server-side enforcement of the HB+ domain restriction and roles.
+// Even if someone bypasses the client app, Firestore rejects every request
+// that does not come from a verified @hbplus.fit Google account.
+// Keep the domain here in sync with EXPO_PUBLIC_ALLOWED_EMAIL_DOMAIN.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthorizedMember() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower().matches('.*@hbplus[.]fit$');
+    }
+
+    function userDoc(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function isAdmin() {
+      return isAuthorizedMember()
+        && exists(userDoc(request.auth.uid))
+        && get(userDoc(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /users/{userId} {
+
+      // Members can read their own profile; admins can read any profile.
+      allow get: if isAuthorizedMember()
+        && (request.auth.uid == userId || isAdmin());
+
+      // Only admins can list all members.
+      allow list: if isAdmin();
+
+      // New members can create only their own profile, always as 'user'.
+      allow create: if isAuthorizedMember()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasAll([
+          'displayName', 'email', 'photoURL', 'lastLoginAt', 'role', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'displayName', 'email', 'photoURL', 'lastLoginAt', 'role', 'createdAt'
+        ])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'user'
+        && request.resource.data.displayName is string
+        && request.resource.data.lastLoginAt == request.time
+        && request.resource.data.createdAt == request.time;
+
+      // Members can refresh their own profile on login,
+      // but can never change their own role or creation date.
+      allow update: if (
+          isAuthorizedMember()
+          && request.auth.uid == userId
+          && request.resource.data.email == request.auth.token.email
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.lastLoginAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['displayName', 'email', 'photoURL', 'lastLoginAt'])
+        ) || (
+          // Admins can change another member's role (not their own,
+          // so the last admin cannot lock everyone out by accident).
+          isAdmin()
+          && request.auth.uid != userId
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['role'])
+          && request.resource.data.role in ['admin', 'user']
+        );
+
+      // Profile deletion is not allowed from the app.
+      allow delete: if false;
+    }
+
+    // Everything else is locked down.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

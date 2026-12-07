@@ -42,3 +42,10 @@ example
 /ios
 /android
 .env
+
+# Firebase emulator logs
+*-debug.log
+
+# Native Firebase config files
+google-services.json
+GoogleService-Info.plist
