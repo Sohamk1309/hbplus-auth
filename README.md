@@ -8,8 +8,8 @@ Users sign in with **Google OAuth 2.0**, and only verified accounts on the
 
 The same codebase runs on **Android**, **iOS** and the **web**.
 
-- **Live demo:** `<your Netlify URL>`
-- **Repository:** `<your GitHub URL>`
+- **Live demo:** https://hbplus-auth-9hep.netlify.app
+- **Repository:** https://github.com/Sohamk1309/hbplus-auth
 
 ---
 
@@ -170,7 +170,7 @@ The restriction is enforced in **three layers**, so it can't be bypassed by chan
 ### 1. Clone and install
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/Sohamk1309/hbplus-auth.git
 cd hbplus-auth
 npm install
 cp .env.example .env
