@@ -267,7 +267,7 @@ export default function SignInScreen() {
                   </View>
 
                   <Text style={styles.googleButtonText}>
-                    Continue with Google
+                    Login with Google
                   </Text>
 
                   <Text style={styles.buttonArrow}>→</Text>

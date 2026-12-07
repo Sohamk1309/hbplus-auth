@@ -49,3 +49,9 @@ example
 # Native Firebase config files
 google-services.json
 GoogleService-Info.plist
+
+# AI assistant tooling (kept locally, not part of the app)
+.agents/
+.claude/
+skills-lock.json
+AGENTS.md
